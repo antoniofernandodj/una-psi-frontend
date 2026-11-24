@@ -30,6 +30,9 @@ import { ContactRequestData } from "./contact-request-form.component";
             <h2 class="flex items-center gap-2 text-headline-sm">
               Terapeutas disponíveis <app-badge tone="secondary">{{ vm.list.length }}</app-badge>
             </h2>
+            <span *ngIf="vm.onlineCount" class="inline-flex items-center gap-1.5 text-label-sm text-on-surface-variant">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>{{ vm.onlineCount }} online agora
+            </span>
           </div>
           <app-psychologist-card
             *ngFor="let p of vm.list"
@@ -53,8 +56,8 @@ import { ContactRequestData } from "./contact-request-form.component";
             [view]="vm.selected"
             [currentUser]="vm.user"
             [match]="vm.matches[vm.selected.user.id]"
-            (request)="send(vm.selected.user.id, vm.user?.id, $event)"
-            (interest)="registerInterest(vm.selected.user.id, vm.user?.id, $event)"
+            (request)="send(vm.selected.user.id, $event)"
+            (interest)="registerInterest(vm.selected.user.id, $event)"
           ></app-psychologist-detail>
           <ng-template #placeholder>
             <app-card>
@@ -86,9 +89,11 @@ export class PatientHomeComponent {
       if (Object.values(matches).some(Boolean)) {
         list = [...list].sort((a, b) => score(b.user.id) - score(a.user.id) || Number(!!a.profile.agendaFull) - Number(!!b.profile.agendaFull));
       }
+      const onlineCount = list.filter((p) => p.online).length;
       return {
         total: all.length,
         list,
+        onlineCount,
         matches,
         selected: all.find((p) => p.user.id === id),
         user: user?.role === "patient" ? user : null,
@@ -116,13 +121,15 @@ export class PatientHomeComponent {
     if (userId) this.prefsService.save(userId, change.prefs);
   }
 
-  registerInterest(psychologistId: string, patientId: string | undefined, data: ContactRequestData) {
-    this.interests.create({ psychologistId, patientId, ...data });
-    this.toast.success("Interesse registrado! Avisaremos o profissional que você está na lista de espera.");
+  async registerInterest(psychologistId: string, data: ContactRequestData) {
+    if (await this.interests.create(psychologistId, data)) {
+      this.toast.success("Interesse registrado! Avisaremos o profissional que você está na lista de espera.");
+    }
   }
 
-  send(psychologistId: string, patientId: string | undefined, data: ContactRequestData) {
-    this.requests.create({ psychologistId, patientId, ...data });
-    this.toast.success("Solicitação enviada! O profissional retornará em breve.");
+  async send(psychologistId: string, data: ContactRequestData) {
+    if (await this.requests.create(psychologistId, data)) {
+      this.toast.success("Solicitação enviada! O profissional retornará em breve.");
+    }
   }
 }

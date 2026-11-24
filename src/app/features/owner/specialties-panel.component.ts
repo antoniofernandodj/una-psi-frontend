@@ -2,7 +2,7 @@ import { Component } from "@angular/core";
 import { BehaviorSubject, combineLatest, map } from "rxjs";
 import { Specialty } from "../../core/models";
 import { CatalogService } from "../../core/services/catalog.service";
-import { SPECIALTY_CATEGORIES } from "../../core/services/seed-data";
+import { SPECIALTY_CATEGORIES } from "../../core/utils/taxonomy";
 import { ToastService } from "../../core/services/toast.service";
 import { TaxonomyItem } from "./taxonomy-form-modal.component";
 
@@ -79,15 +79,14 @@ export class SpecialtiesPanelComponent {
     this.modalOpen = true;
   }
 
-  save(item: TaxonomyItem) {
-    this.catalog.saveSpecialty(item as Specialty);
+  async save(item: TaxonomyItem) {
+    if (!(await this.catalog.saveSpecialty(item as Specialty))) return;
     this.modalOpen = false;
     this.toast.success("Especialidade salva.");
   }
 
-  remove(s: Specialty, linked: number) {
+  async remove(s: Specialty, linked: number) {
     if (linked) return this.toast.error(`Há ${linked} psicólogo(s) vinculados. Desative em vez de excluir.`);
-    this.catalog.removeSpecialty(s.id);
-    this.toast.success("Especialidade excluída.");
+    if (await this.catalog.removeSpecialty(s.id)) this.toast.success("Especialidade excluída.");
   }
 }

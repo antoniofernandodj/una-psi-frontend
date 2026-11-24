@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Input, Output } from "@angular/core";
 import { FormBuilder, Validators } from "@angular/forms";
 import { Approach, Specialty } from "../../core/models";
-import { SPECIALTY_CATEGORIES } from "../../core/services/seed-data";
+import { SPECIALTY_CATEGORIES } from "../../core/utils/taxonomy";
 
 export type TaxonomyItem = Partial<Approach> & Partial<Specialty>;
 

@@ -1,6 +1,7 @@
 import { Component } from "@angular/core";
-import { combineLatest, map } from "rxjs";
-import { ProfilesStore } from "../../core/services/stores";
+import { combineLatest, map, of, switchMap } from "rxjs";
+import { PresenceService } from "../../core/services/presence.service";
+import { PsychologistsService } from "../../core/services/psychologists.service";
 import { AuthService } from "../../core/services/auth.service";
 import { Role } from "../../core/models";
 
@@ -35,7 +36,7 @@ const NAV: Record<Role, { label: string; link: string }> = {
                 <span class="text-label-lg">{{ vm.user.name }}</span>
                 <span class="text-label-sm text-on-surface-variant">{{ vm.roleLabel }}</span>
               </div>
-              <app-avatar [name]="vm.user.name" [src]="vm.photo" [size]="36"></app-avatar>
+              <app-avatar [name]="vm.user.name" [src]="vm.photo" [size]="36" [online]="vm.online"></app-avatar>
               <app-button variant="ghost" size="sm" icon="logout" link="/logout">Sair</app-button>
             </ng-container>
             <ng-template #guest>
@@ -49,13 +50,21 @@ const NAV: Record<Role, { label: string; link: string }> = {
   `,
 })
 export class HeaderComponent {
-  vm$ = combineLatest([this.auth.currentUser$, this.profiles.items$]).pipe(
-    map(([user, profiles]) => ({
+  vm$ = this.auth.currentUser$.pipe(
+    switchMap((user) =>
+      combineLatest([
+        of(user),
+        user?.role === "psychologist" ? this.psychologists.view$(user.id) : of(undefined),
+        this.presence.online$,
+      ]),
+    ),
+    map(([user, view, online]) => ({
       user,
       roleLabel: user ? ROLE_LABEL[user.role] : "",
-      photo: profiles.find((p) => p.id === user?.id)?.photo,
+      photo: view?.profile.photo,
+      online: user?.role === "psychologist" && online,
       nav: user ? [NAV[user.role]] : [NAV.patient],
     })),
   );
-  constructor(private auth: AuthService, private profiles: ProfilesStore) {}
+  constructor(private auth: AuthService, private psychologists: PsychologistsService, private presence: PresenceService) {}
 }

@@ -88,15 +88,14 @@ export class RequestsInboxComponent {
 
   constructor(private service: RequestsService, private toast: ToastService) {}
 
-  setStatus(r: ContactRequest, status: RequestStatus) {
-    this.service.update(r.id, { status });
-    this.toast.success("Status atualizado.");
+  async setStatus(r: ContactRequest, status: RequestStatus) {
+    if (await this.service.update(r.id, { status })) this.toast.success("Status atualizado.");
   }
 
-  saveNotes() {
+  async saveNotes() {
     if (!this.editing) return;
-    this.service.update(this.editing.id, { notes: this.notes.trim() || undefined });
+    const id = this.editing.id;
     this.editing = null;
-    this.toast.success("Nota salva.");
+    if (await this.service.update(id, { notes: this.notes.trim() || null })) this.toast.success("Nota salva.");
   }
 }

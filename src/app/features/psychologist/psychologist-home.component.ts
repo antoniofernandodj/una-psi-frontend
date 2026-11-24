@@ -1,8 +1,10 @@
 import { Component } from "@angular/core";
 import { combineLatest, filter, map, of, switchMap } from "rxjs";
-import { ContactRequest, FutureInterest } from "../../core/models";
+import { ContactRequest, FutureInterest, OnlineVisibility } from "../../core/models";
 import { AuthService } from "../../core/services/auth.service";
 import { InterestsService } from "../../core/services/interests.service";
+import { PresenceService } from "../../core/services/presence.service";
+import { ToastService } from "../../core/services/toast.service";
 import { PsychologistsService } from "../../core/services/psychologists.service";
 import { RequestsService } from "../../core/services/requests.service";
 import { TabItem } from "../../shared/components/tabs.component";
@@ -17,7 +19,7 @@ import { TabItem } from "../../shared/components/tabs.component";
         </div>
         <div class="p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div class="flex items-center gap-4">
-            <app-avatar [src]="vm.view.profile.photo" [name]="vm.view.user.name" [size]="72" [online]="true"></app-avatar>
+            <app-avatar [src]="vm.view.profile.photo" [name]="vm.view.user.name" [size]="72" [online]="vm.online"></app-avatar>
             <div>
               <h1 class="text-headline-md">{{ vm.view.user.name }}</h1>
               <div class="flex flex-wrap items-center gap-2 mt-1">
@@ -33,7 +35,41 @@ import { TabItem } from "../../shared/components/tabs.component";
               </p>
             </div>
           </div>
-          <app-button variant="tonal" icon="visibility" [link]="['/paciente']" [queryParams]="{ p: vm.view.user.id }">Pré-visualizar perfil</app-button>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <span
+              *ngIf="vm.visibility === 'hidden'"
+              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-label-lg bg-surface-container text-on-surface-variant ring-1 ring-outline-variant/40"
+              title="Altere em Dados profissionais e perfil público → Status online"
+            >
+              <app-icon name="visibility_off" [size]="18"></app-icon> Status online oculto
+            </span>
+            <span
+              *ngIf="vm.visibility === 'auto'"
+              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-label-lg ring-1"
+              [class]="vm.online ? 'bg-emerald-50 text-emerald-900 ring-emerald-300 dark:bg-emerald-950 dark:text-emerald-100 dark:ring-emerald-800' : 'bg-surface-container text-on-surface-variant ring-outline-variant/40'"
+              title="Você fica online automaticamente enquanto o painel estiver aberto"
+            >
+              <span class="w-2.5 h-2.5 rounded-full" [class]="vm.online ? 'bg-emerald-500' : 'bg-outline'"></span>
+              {{ vm.online ? "Online (automático)" : "Conectando..." }}
+            </span>
+            <button
+              *ngIf="vm.visibility === 'manual'"
+              type="button"
+              role="switch"
+              [attr.aria-checked]="vm.online"
+              [disabled]="togglingOnline"
+              (click)="toggleOnline(!vm.online)"
+              class="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl text-label-lg ring-1 transition-colors disabled:opacity-60"
+              [class]="vm.online ? 'bg-emerald-50 text-emerald-900 ring-emerald-300 dark:bg-emerald-950 dark:text-emerald-100 dark:ring-emerald-800' : 'bg-surface-container text-on-surface-variant ring-outline-variant/40'"
+              [title]="vm.online ? 'Pacientes veem que você está disponível agora' : 'Fique online para aparecer como disponível agora'"
+            >
+              <span class="relative w-10 h-6 rounded-full transition-colors" [class]="vm.online ? 'bg-emerald-500' : 'bg-outline'">
+                <span class="absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-all" [class]="vm.online ? 'left-5' : 'left-1'"></span>
+              </span>
+              {{ vm.online ? "Online agora" : "Offline" }}
+            </button>
+            <app-button variant="tonal" icon="visibility" [link]="['/paciente']" [queryParams]="{ p: vm.view.user.id }">Pré-visualizar perfil</app-button>
+          </div>
         </div>
       </app-card>
 
@@ -73,11 +109,17 @@ export class PsychologistHomeComponent {
   vm$ = this.auth.currentUser$.pipe(
     switchMap((user) =>
       user
-        ? combineLatest([this.psychologists.view$(user.id), this.requestsService.forPsychologist$(user.id), this.interestsService.forPsychologist$(user.id)])
-        : of([undefined, [], []] as [undefined, ContactRequest[], FutureInterest[]]), // sessão encerrada (ex.: perfil apagado)
+        ? combineLatest([
+            this.psychologists.view$(user.id),
+            this.requestsService.forPsychologist$(user.id),
+            this.interestsService.forPsychologist$(user.id),
+            this.presence.online$,
+            this.presence.visibility$,
+          ])
+        : of([undefined, [], [], false, "manual"] as [undefined, ContactRequest[], FutureInterest[], boolean, OnlineVisibility]), // sessão encerrada (ex.: perfil apagado)
     ),
     filter(([view]) => !!view),
-    map(([view, requests, interests]) => {
+    map(([view, requests, interests, online, visibility]) => {
       const v = view!;
       const p = v.profile;
       const checks = [p.photo, p.crp, p.approachIds.length, p.specialtyIds.length, p.bio, p.sessionFee != null, p.whatsapp || p.instagram || p.linkedin];
@@ -90,6 +132,8 @@ export class PsychologistHomeComponent {
         { id: "profile", label: "Dados profissionais e perfil público", icon: "account_box" },
       ];
       return {
+        online,
+        visibility,
         view: v,
         requests,
         interests,
@@ -112,5 +156,16 @@ export class PsychologistHomeComponent {
     private psychologists: PsychologistsService,
     private requestsService: RequestsService,
     private interestsService: InterestsService,
+    private presence: PresenceService,
+    private toast: ToastService,
   ) {}
+
+  togglingOnline = false;
+
+  async toggleOnline(online: boolean) {
+    this.togglingOnline = true;
+    const ok = await this.presence.set(online);
+    this.togglingOnline = false;
+    if (ok) this.toast.success(online ? "Você está online: pacientes veem que está disponível agora." : "Você está offline.");
+  }
 }

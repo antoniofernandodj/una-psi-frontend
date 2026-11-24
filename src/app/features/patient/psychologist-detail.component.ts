@@ -21,7 +21,7 @@ const TRUST_POINTS = [
       <div class="p-5 sm:p-8 -mt-14 space-y-8">
         <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div class="flex items-end gap-4">
-            <app-avatar class="ring-4 ring-surface-container-lowest rounded-full" [src]="view.profile.photo" [name]="view.user.name" [size]="110"></app-avatar>
+            <app-avatar class="ring-4 ring-surface-container-lowest rounded-full" [src]="view.profile.photo" [name]="view.user.name" [size]="110" [online]="view.online"></app-avatar>
             <div>
               <div class="flex flex-wrap items-center gap-1.5">
                 <app-badge tone="tertiary" icon="verified_user">CRP {{ view.profile.crp }}</app-badge>
@@ -29,7 +29,7 @@ const TRUST_POINTS = [
               </div>
               <h1 class="text-headline-md text-on-surface">{{ view.user.name }}</h1>
               <p class="text-label-lg text-secondary">{{ approachNames }}</p>
-              <app-activity-info class="block mt-1" [lastSeenAt]="view.user.lastSeenAt" [responseMs]="view.avgResponseMs"></app-activity-info>
+              <app-activity-info class="block mt-1" [online]="view.online" [lastSeenAt]="view.user.lastSeenAt" [responseMs]="view.avgResponseMs"></app-activity-info>
             </div>
           </div>
           <div *ngIf="view.profile.sessionFee != null" class="rounded-2xl bg-surface-container-low px-5 py-3 text-right">

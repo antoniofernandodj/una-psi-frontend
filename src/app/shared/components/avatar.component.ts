@@ -16,8 +16,8 @@ import { initials } from "../../core/utils/misc";
       </div>
       <span
         *ngIf="online"
-        class="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 bg-tertiary-fixed-dim rounded-full ring-2 ring-white"
-        title="Disponível"
+        class="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 bg-emerald-500 rounded-full ring-2 ring-white"
+        title="Online agora"
       ></span>
     </div>
   `,

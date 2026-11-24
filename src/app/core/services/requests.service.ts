@@ -1,30 +1,41 @@
 import { Injectable } from "@angular/core";
-import { map, Observable } from "rxjs";
+import { BehaviorSubject, catchError, EMPTY, map, merge, Observable, shareReplay, switchMap, timer } from "rxjs";
 import { ContactRequest, RequestStatus } from "../models";
-import { RequestsStore } from "./stores";
+import { ApiService, dropNulls } from "./api.service";
+import { DirectoryService } from "./directory.service";
+
+export type ContactData = Pick<ContactRequest, "name" | "email" | "phone" | "preferredTime" | "message">;
+
+const POLL_MS = 30_000;
 
 @Injectable({ providedIn: "root" })
 export class RequestsService {
-  constructor(private store: RequestsStore) {}
+  private refresh$ = new BehaviorSubject<void>(undefined);
 
-  forPsychologist$(psychologistId: string): Observable<ContactRequest[]> {
-    return this.store.items$.pipe(
-      map((items) =>
-        items
-          .filter((r) => r.psychologistId === psychologistId)
-          .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-      ),
-    );
+  /** Caixa de entrada do psicólogo logado (atualizada a cada 30 s). */
+  private readonly mine$: Observable<ContactRequest[]> = merge(this.refresh$, timer(POLL_MS, POLL_MS)).pipe(
+    switchMap(() => this.api.get<ContactRequest[]>("/me/requests").pipe(catchError(() => EMPTY))),
+    map((list) => list.map(dropNulls)),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+
+  constructor(private api: ApiService, private directory: DirectoryService) {}
+
+  forPsychologist$(_psychologistId: string): Observable<ContactRequest[]> {
+    return this.mine$;
   }
 
-  create(data: Omit<ContactRequest, "id" | "status" | "createdAt">): void {
-    this.store.upsert({ ...data, status: "new", createdAt: new Date().toISOString() });
+  create(psychologistId: string, data: ContactData): Promise<boolean> {
+    return this.api.run(this.api.post(`/psychologists/${psychologistId}/requests`, data));
   }
 
-  update(id: string, patch: Partial<Pick<ContactRequest, "status" | "notes">>): void {
-    const current = this.store.find(id);
-    if (!current) return;
-    const leavingNew = current.status === "new" && patch.status && patch.status !== "new";
-    this.store.upsert({ ...current, ...patch, respondedAt: current.respondedAt ?? (leavingNew ? new Date().toISOString() : undefined) });
+  /** `notes: null` apaga a anotação. */
+  async update(id: string, patch: { status?: RequestStatus; notes?: string | null }): Promise<boolean> {
+    const ok = await this.api.run(this.api.patch(`/requests/${id}`, patch));
+    if (ok) {
+      this.refresh$.next();
+      if (patch.status) this.directory.refresh(); // tempo médio de resposta
+    }
+    return ok;
   }
 }

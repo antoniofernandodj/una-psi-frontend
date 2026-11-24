@@ -1,7 +1,9 @@
 import { Injectable } from "@angular/core";
 import { combineLatest, map, Observable } from "rxjs";
-import { ContactRequest, PsychologistProfile, PsychologistView } from "../models";
-import { ApproachesStore, ProfilesStore, RequestsStore, SpecialtiesStore, UsersStore } from "./stores";
+import { PsychologistProfile, PsychologistView } from "../models";
+import { ApiService } from "./api.service";
+import { CatalogService } from "./catalog.service";
+import { DirectoryService } from "./directory.service";
 
 export interface PsychologistFilters {
   search: string;
@@ -11,6 +13,7 @@ export interface PsychologistFilters {
   maxFee: number | null;
   includeNoFee: boolean;
   hideFullAgenda: boolean;
+  onlyOnline: boolean;
 }
 
 export const EMPTY_FILTERS: PsychologistFilters = {
@@ -21,53 +24,32 @@ export const EMPTY_FILTERS: PsychologistFilters = {
   maxFee: null,
   includeNoFee: true,
   hideFullAgenda: false,
+  onlyOnline: false,
 };
-
-function averageResponseMs(requests: ContactRequest[]): number | undefined {
-  const times = requests
-    .filter((r) => r.respondedAt)
-    .map((r) => Date.parse(r.respondedAt!) - Date.parse(r.createdAt))
-    .filter((t) => t >= 0);
-  return times.length ? times.reduce((a, b) => a + b, 0) / times.length : undefined;
-}
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 @Injectable({ providedIn: "root" })
 export class PsychologistsService {
-  readonly all$: Observable<PsychologistView[]> = combineLatest([
-    this.users.items$,
-    this.profiles.items$,
-    this.approaches.items$,
-    this.specialties.items$,
-    this.requests.items$,
-  ]).pipe(
-    map(([users, profiles, approaches, specialties, requests]) =>
-      users
-        .filter((u) => u.role === "psychologist")
-        .flatMap((user) => {
-          const profile = profiles.find((p) => p.id === user.id);
-          if (!profile) return [];
-          return [
-            {
-              user,
-              profile,
-              approaches: approaches.filter((a) => profile.approachIds.includes(a.id)),
-              specialties: specialties.filter((s) => profile.specialtyIds.includes(s.id)),
-              avgResponseMs: averageResponseMs(requests.filter((r) => r.psychologistId === user.id)),
-            },
-          ];
-        })
+  readonly all$: Observable<PsychologistView[]> = combineLatest([this.directory.items$, this.catalog.approaches$, this.catalog.specialties$]).pipe(
+    map(([entries, approaches, specialties]) =>
+      entries
+        .map(({ user, profile, avgResponseMs, online }) => ({
+          user,
+          profile,
+          avgResponseMs,
+          online,
+          approaches: approaches.filter((a) => profile.approachIds.includes(a.id)),
+          specialties: specialties.filter((s) => profile.specialtyIds.includes(s.id)),
+        }))
         .sort((a, b) => a.user.name.localeCompare(b.user.name, "pt-BR")),
     ),
   );
 
   constructor(
-    private users: UsersStore,
-    private profiles: ProfilesStore,
-    private approaches: ApproachesStore,
-    private specialties: SpecialtiesStore,
-    private requests: RequestsStore,
+    private api: ApiService,
+    private directory: DirectoryService,
+    private catalog: CatalogService,
   ) {}
 
   view$(id: string | null): Observable<PsychologistView | undefined> {
@@ -76,7 +58,8 @@ export class PsychologistsService {
 
   filter(list: PsychologistView[], f: PsychologistFilters): PsychologistView[] {
     const q = norm(f.search.trim());
-    return list.filter(({ user, profile, approaches, specialties }) => {
+    return list.filter(({ user, profile, approaches, specialties, online }) => {
+      if (f.onlyOnline && !online) return false;
       if (f.hideFullAgenda && profile.agendaFull) return false;
       if (f.specialtyId && !profile.specialtyIds.includes(f.specialtyId)) return false;
       if (f.approachId && !profile.approachIds.includes(f.approachId)) return false;
@@ -94,7 +77,11 @@ export class PsychologistsService {
     });
   }
 
-  saveProfile(profile: PsychologistProfile): void {
-    this.profiles.upsert(profile);
+  /** Foto/capa: data URL nova é enviada; a URL existente mantém a imagem; vazio remove. */
+  async saveProfile(profile: PsychologistProfile): Promise<boolean> {
+    const { id: _id, ...body } = profile;
+    const ok = await this.api.run(this.api.put("/me/profile", body));
+    if (ok) this.directory.refresh();
+    return ok;
   }
 }

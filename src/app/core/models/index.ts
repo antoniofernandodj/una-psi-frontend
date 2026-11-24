@@ -12,14 +12,23 @@ export interface Entity {
 
 export interface User extends Entity {
   name: string;
-  email: string;
-  password: string;
+  /** presente apenas para o próprio usuário */
+  email?: string;
   phone: string;
   role: Role;
   createdAt: string;
   /** último acesso (login ou abertura da aplicação com sessão ativa) */
   lastSeenAt?: string;
 }
+
+/** Como o psicólogo aparece para os pacientes quanto ao status "online agora". */
+export type OnlineVisibility = "auto" | "manual" | "hidden";
+
+export const ONLINE_VISIBILITY_OPTIONS: { value: OnlineVisibility; label: string; hint: string }[] = [
+  { value: "auto", label: "Automático — online sempre que meu painel estiver aberto", hint: "Você aparece online enquanto o painel estiver aberto e offline ao fechá-lo." },
+  { value: "manual", label: "Manual — eu ligo e desligo pelo botão no painel", hint: "Use o botão Online/Offline no topo do painel quando quiser." },
+  { value: "hidden", label: "Nunca mostrar que estou online", hint: "Os pacientes não verão seu status online; continuam vendo seu último acesso." },
+];
 
 export interface PsychologistProfile extends Entity {
   /** id do usuário (User.id) dono do perfil */
@@ -45,6 +54,8 @@ export interface PsychologistProfile extends Entity {
   substack?: string;
   youtube?: string;
   others?: string;
+  /** preferência de visibilidade do status online (padrão: manual) */
+  onlineVisibility?: OnlineVisibility;
 }
 
 export interface Approach extends Entity {
@@ -109,6 +120,8 @@ export interface PsychologistView {
   specialties: Specialty[];
   /** tempo médio (ms) entre receber e responder uma solicitação; indefinido sem histórico */
   avgResponseMs?: number;
+  /** psicólogo marcou que está online agora (expira sozinho se ele fechar o painel) */
+  online: boolean;
 }
 
 export interface SelectOption<T = string> {

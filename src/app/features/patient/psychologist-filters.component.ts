@@ -13,6 +13,7 @@ import { EMPTY_FILTERS, PsychologistFilters } from "../../core/services/psycholo
             Mostrar também psicólogos sem valor informado (valor social / a combinar)
           </app-checkbox>
           <app-checkbox formControlName="hideFullAgenda">Ocultar agenda lotada</app-checkbox>
+          <app-checkbox formControlName="onlyOnline">Somente online agora</app-checkbox>
         </div>
         <div class="flex flex-wrap items-center justify-end gap-3">
           <app-button variant="ghost" size="sm" icon="filter_alt_off" (click)="reset()">Limpar filtros</app-button>
@@ -29,6 +30,7 @@ export class PsychologistFiltersComponent {
     search: [""],
     includeNoFee: [true],
     hideFullAgenda: [false],
+    onlyOnline: [false],
   });
 
   constructor(private fb: FormBuilder) {}
@@ -45,11 +47,12 @@ export class PsychologistFiltersComponent {
       maxFee: null,
       includeNoFee: !!v.includeNoFee,
       hideFullAgenda: !!v.hideFullAgenda,
+      onlyOnline: !!v.onlyOnline,
     });
   }
 
   reset() {
-    this.form.reset({ search: "", includeNoFee: EMPTY_FILTERS.includeNoFee, hideFullAgenda: false });
+    this.form.reset({ search: "", includeNoFee: EMPTY_FILTERS.includeNoFee, hideFullAgenda: false, onlyOnline: false });
     this.apply();
   }
 }

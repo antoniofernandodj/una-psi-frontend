@@ -20,6 +20,7 @@ export function buildProfileGroup(fb: FormBuilder, p?: Partial<PsychologistProfi
     approachIds: [p?.approachIds ?? [], [Validators.required, maxItems(MAX_APPROACHES)]],
     specialtyIds: [p?.specialtyIds ?? [], [Validators.required]],
     bio: [p?.bio ?? "", [Validators.maxLength(600)]],
+    onlineVisibility: [p?.onlineVisibility ?? "manual"],
     ...Object.fromEntries(SOCIAL_KEYS.map((k) => [k, [p?.[k] ?? ""]])),
   });
   const policy = group.get("promoPolicy")!;
@@ -40,6 +41,7 @@ export function profileFromGroup(group: FormGroup): Omit<PsychologistProfile, "i
     approachIds: v.approachIds,
     specialtyIds: v.specialtyIds,
     bio: v.bio?.trim() || undefined,
+    onlineVisibility: v.onlineVisibility || "manual",
   };
   SOCIAL_KEYS.forEach((k) => (profile[k] = v[k]?.trim() || undefined));
   return profile;

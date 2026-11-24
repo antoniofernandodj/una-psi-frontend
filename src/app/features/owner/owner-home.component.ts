@@ -1,7 +1,7 @@
 import { Component } from "@angular/core";
-import { combineLatest, map } from "rxjs";
+import { catchError, combineLatest, map, of } from "rxjs";
+import { ApiService } from "../../core/services/api.service";
 import { CatalogService } from "../../core/services/catalog.service";
-import { RequestsStore, UsersStore } from "../../core/services/stores";
 import { TabItem } from "../../shared/components/tabs.component";
 
 @Component({
@@ -41,22 +41,26 @@ import { TabItem } from "../../shared/components/tabs.component";
 export class OwnerHomeComponent {
   tab = "specialties";
 
-  vm$ = combineLatest([this.users.items$, this.requests.items$, this.catalog.specialties$, this.catalog.approaches$]).pipe(
-    map(([users, requests, specialties, approaches]) => {
+  private stats$ = this.api
+    .get<{ psychologists: number; patients: number; requests: number }>("/admin/stats")
+    .pipe(catchError(() => of({ psychologists: 0, patients: 0, requests: 0 })));
+
+  vm$ = combineLatest([this.stats$, this.catalog.specialties$, this.catalog.approaches$]).pipe(
+    map(([stats, specialties, approaches]) => {
       const tabs: TabItem[] = [
         { id: "specialties", label: "Especialidades clínicas", icon: "hub", badge: specialties.length },
         { id: "approaches", label: "Abordagens teóricas", icon: "psychology_alt", badge: approaches.length },
       ];
       return {
         tabs,
-        psychologists: users.filter((u) => u.role === "psychologist").length,
-        patients: users.filter((u) => u.role === "patient").length,
-        requests: requests.length,
+        psychologists: stats.psychologists,
+        patients: stats.patients,
+        requests: stats.requests,
         activeSpecialties: specialties.filter((s) => s.active).length,
         activeApproaches: approaches.filter((a) => a.active).length,
       };
     }),
   );
 
-  constructor(private users: UsersStore, private requests: RequestsStore, private catalog: CatalogService) {}
+  constructor(private api: ApiService, private catalog: CatalogService) {}
 }

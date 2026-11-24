@@ -42,7 +42,9 @@ export class RegisterComponent {
 
   get isPsychologist() { return this.role === "psychologist"; }
 
-  submit() {
+  loading = false;
+
+  async submit() {
     this.form.markAllAsTouched();
     if (this.isPsychologist) this.profile.markAllAsTouched();
     if (this.form.invalid || (this.isPsychologist && this.profile.invalid)) {
@@ -50,7 +52,8 @@ export class RegisterComponent {
     }
 
     const { name, email, phone, password } = this.form.value;
-    const ok = this.auth.register(
+    this.loading = true;
+    const error = await this.auth.register(
       {
         name: name!.trim(),
         email: email!,
@@ -61,7 +64,8 @@ export class RegisterComponent {
       },
       true,
     );
-    if (!ok) return this.toast.error("Já existe uma conta com este e-mail.");
+    this.loading = false;
+    if (error) return this.toast.error(error);
 
     this.toast.success("Cadastro realizado com sucesso!");
     this.router.navigate([ROLE_HOME[this.role]]);

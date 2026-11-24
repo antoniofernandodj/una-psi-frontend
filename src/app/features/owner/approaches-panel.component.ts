@@ -53,15 +53,14 @@ export class ApproachesPanelComponent {
     this.modalOpen = true;
   }
 
-  save(item: TaxonomyItem) {
-    this.catalog.saveApproach(item as Approach);
+  async save(item: TaxonomyItem) {
+    if (!(await this.catalog.saveApproach(item as Approach))) return;
     this.modalOpen = false;
     this.toast.success("Abordagem salva.");
   }
 
-  remove(a: Approach, linked: number) {
+  async remove(a: Approach, linked: number) {
     if (linked) return this.toast.error(`Há ${linked} psicólogo(s) vinculados. Desative em vez de excluir.`);
-    this.catalog.removeApproach(a.id);
-    this.toast.success("Abordagem excluída.");
+    if (await this.catalog.removeApproach(a.id)) this.toast.success("Abordagem excluída.");
   }
 }

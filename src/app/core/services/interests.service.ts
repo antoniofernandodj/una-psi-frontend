@@ -1,30 +1,40 @@
 import { Injectable } from "@angular/core";
-import { map, Observable } from "rxjs";
+import { BehaviorSubject, catchError, EMPTY, map, merge, Observable, shareReplay, switchMap, timer } from "rxjs";
 import { FutureInterest, InterestStatus } from "../models";
-import { InterestsStore } from "./stores";
+import { ApiService, dropNulls } from "./api.service";
+import { ContactData } from "./requests.service";
+
+const POLL_MS = 30_000;
 
 @Injectable({ providedIn: "root" })
 export class InterestsService {
-  constructor(private store: InterestsStore) {}
+  private refresh$ = new BehaviorSubject<void>(undefined);
 
-  forPsychologist$(psychologistId: string): Observable<FutureInterest[]> {
-    return this.store.items$.pipe(
-      map((items) =>
-        items.filter((i) => i.psychologistId === psychologistId).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
-      ),
-    );
+  private readonly mine$: Observable<FutureInterest[]> = merge(this.refresh$, timer(POLL_MS, POLL_MS)).pipe(
+    switchMap(() => this.api.get<FutureInterest[]>("/me/interests").pipe(catchError(() => EMPTY))),
+    map((list) => list.map(dropNulls)),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+
+  constructor(private api: ApiService) {}
+
+  forPsychologist$(_psychologistId: string): Observable<FutureInterest[]> {
+    return this.mine$;
   }
 
-  create(data: Omit<FutureInterest, "id" | "status" | "createdAt">): void {
-    this.store.upsert({ ...data, status: "waiting", createdAt: new Date().toISOString() });
+  create(psychologistId: string, data: ContactData): Promise<boolean> {
+    return this.api.run(this.api.post(`/psychologists/${psychologistId}/interests`, data));
   }
 
-  setStatus(id: string, status: InterestStatus): void {
-    const current = this.store.find(id);
-    if (current) this.store.upsert({ ...current, status });
+  async setStatus(id: string, status: InterestStatus): Promise<boolean> {
+    const ok = await this.api.run(this.api.patch(`/interests/${id}`, { status }));
+    if (ok) this.refresh$.next();
+    return ok;
   }
 
-  remove(id: string): void {
-    this.store.remove(id);
+  async remove(id: string): Promise<boolean> {
+    const ok = await this.api.run(this.api.delete(`/interests/${id}`));
+    if (ok) this.refresh$.next();
+    return ok;
   }
 }

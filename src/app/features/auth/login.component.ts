@@ -14,7 +14,7 @@ import { ToastService } from "../../core/services/toast.service";
           <app-input formControlName="email" type="email" label="E-mail" icon="mail" placeholder="voce@email.com" autocomplete="email"></app-input>
           <app-input formControlName="password" type="password" label="Senha" icon="lock" placeholder="Sua senha" autocomplete="current-password"></app-input>
           <app-checkbox formControlName="remember">Manter conectado</app-checkbox>
-          <app-button type="submit" icon="login" [block]="true" size="lg">Entrar</app-button>
+          <app-button type="submit" icon="login" [block]="true" size="lg" [disabled]="loading">{{ loading ? "Entrando..." : "Entrar" }}</app-button>
         </form>
       </app-card>
       <p class="text-center text-body-sm text-on-surface-variant mt-6">
@@ -37,12 +37,15 @@ export class LoginComponent {
     private toast: ToastService,
   ) {}
 
-  submit() {
+  loading = false;
+
+  async submit() {
     if (this.form.invalid) return this.form.markAllAsTouched();
     const { email, password, remember } = this.form.value;
-    if (!this.auth.login(email!, password!, !!remember)) {
-      return this.toast.error("E-mail ou senha incorretos.");
-    }
+    this.loading = true;
+    const error = await this.auth.login(email!, password!, !!remember);
+    this.loading = false;
+    if (error) return this.toast.error(error);
     this.router.navigate([ROLE_HOME[this.auth.currentUser!.role]]);
   }
 }

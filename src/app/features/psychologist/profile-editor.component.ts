@@ -1,7 +1,8 @@
 import { Component, Input, OnInit } from "@angular/core";
 import { Router } from "@angular/router";
 import { FormBuilder, Validators } from "@angular/forms";
-import { PsychologistProfile, User } from "../../core/models";
+import { ONLINE_VISIBILITY_OPTIONS, OnlineVisibility, PsychologistProfile, User } from "../../core/models";
+import { PresenceService } from "../../core/services/presence.service";
 import { AuthService } from "../../core/services/auth.service";
 import { PsychologistsService } from "../../core/services/psychologists.service";
 import { ToastService } from "../../core/services/toast.service";
@@ -27,8 +28,22 @@ import { phoneValidator } from "../../core/utils/validators";
         <app-profile-fields [group]="profile" [name]="account.controls.name.value ?? ''"></app-profile-fields>
       </app-card>
 
+      <app-card>
+        <app-section-title [step]="3" title="Status online"></app-section-title>
+        <div [formGroup]="profile" class="space-y-2 max-w-2xl">
+          <app-select
+            formControlName="onlineVisibility"
+            label="Quando os pacientes podem ver que estou online?"
+            [options]="visibilityOptions"
+          ></app-select>
+          <p class="flex items-start gap-1.5 text-body-sm text-on-surface-variant">
+            <app-icon name="info" [size]="16" class="mt-0.5"></app-icon>{{ visibilityHint }}
+          </p>
+        </div>
+      </app-card>
+
       <div class="flex justify-end">
-        <app-button type="submit" size="lg" icon="save">Salvar alterações</app-button>
+        <app-button type="submit" size="lg" icon="save" [disabled]="saving">{{ saving ? "Salvando..." : "Salvar alterações" }}</app-button>
       </div>
     </form>
 
@@ -64,6 +79,12 @@ export class ProfileEditorComponent implements OnInit {
   });
   profile = buildProfileGroup(this.fb);
   confirmingDelete = false;
+  visibilityOptions = ONLINE_VISIBILITY_OPTIONS.map(({ value, label }) => ({ value, label }));
+
+  get visibilityHint() {
+    const v = this.profile.get("onlineVisibility")?.value;
+    return ONLINE_VISIBILITY_OPTIONS.find((o) => o.value === v)?.hint ?? "";
+  }
 
   constructor(
     private fb: FormBuilder,
@@ -71,6 +92,7 @@ export class ProfileEditorComponent implements OnInit {
     private service: PsychologistsService,
     private toast: ToastService,
     private router: Router,
+    private presence: PresenceService,
   ) {}
 
   ngOnInit() {
@@ -78,20 +100,29 @@ export class ProfileEditorComponent implements OnInit {
     this.profile = buildProfileGroup(this.fb, this.profileData);
   }
 
-  deleteProfile() {
+  async deleteProfile() {
     this.confirmingDelete = false;
-    this.auth.deleteAccount();
+    if (!(await this.auth.deleteAccount())) return;
     this.router.navigate(["/"]);
     this.toast.success("Perfil apagado.");
   }
 
-  save() {
+  saving = false;
+
+  async save() {
     this.account.markAllAsTouched();
     this.profile.markAllAsTouched();
     if (this.account.invalid || this.profile.invalid) return this.toast.error("Revise os campos destacados.");
 
-    this.auth.updateUser({ name: this.account.value.name!.trim(), phone: onlyDigits(this.account.value.phone) });
-    this.service.saveProfile({ ...profileFromGroup(this.profile), id: this.user.id });
-    this.toast.success("Perfil atualizado com sucesso!");
+    this.saving = true;
+    const userOk = await this.auth.updateUser({ name: this.account.value.name!.trim(), phone: onlyDigits(this.account.value.phone) });
+    const data = profileFromGroup(this.profile);
+    const profileOk = await this.service.saveProfile({ ...data, id: this.user.id });
+    if (profileOk && data.onlineVisibility !== this.presence.visibility$.value) {
+      await this.presence.applyVisibility(data.onlineVisibility as OnlineVisibility);
+    }
+    this.saving = false;
+    if (userOk && profileOk) this.toast.success("Perfil atualizado com sucesso!");
+    else if (!userOk) this.toast.error("Não foi possível salvar os dados pessoais.");
   }
 }

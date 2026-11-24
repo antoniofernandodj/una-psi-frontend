@@ -62,8 +62,7 @@ export class InterestsListComponent {
     return whatsappUrl(i.phone, `Olá ${i.name}, sou ${this.psychologistName} da UnaPsi. Abriu uma vaga na minha agenda e lembrei do seu interesse!`);
   }
   markNotified(i: FutureInterest) { this.service.setStatus(i.id, "notified"); }
-  remove(i: FutureInterest) {
-    this.service.remove(i.id);
-    this.toast.success("Removido da lista de espera.");
+  async remove(i: FutureInterest) {
+    if (await this.service.remove(i.id)) this.toast.success("Removido da lista de espera.");
   }
 }

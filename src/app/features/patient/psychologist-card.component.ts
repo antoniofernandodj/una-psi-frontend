@@ -14,7 +14,7 @@ const VISIBLE_TAGS = 3;
       (click)="select.emit(view.user.id)"
     >
       <div class="flex gap-4">
-        <app-avatar [src]="view.profile.photo" [name]="view.user.name" [size]="64"></app-avatar>
+        <app-avatar [src]="view.profile.photo" [name]="view.user.name" [size]="64" [online]="view.online"></app-avatar>
         <div class="min-w-0">
           <h3 class="text-title-md text-on-surface truncate">{{ view.user.name }}</h3>
           <div class="flex flex-wrap items-center gap-1.5">
@@ -36,7 +36,7 @@ const VISIBLE_TAGS = 3;
         <app-chip *ngIf="extra > 0">+{{ extra }} temas</app-chip>
       </div>
 
-      <app-activity-info class="block mt-3" [lastSeenAt]="view.user.lastSeenAt" [responseMs]="view.avgResponseMs"></app-activity-info>
+      <app-activity-info class="block mt-3" [online]="view.online" [lastSeenAt]="view.user.lastSeenAt" [responseMs]="view.avgResponseMs"></app-activity-info>
 
       <div class="flex items-center justify-between mt-4 pt-3 border-t border-outline-variant/30">
         <div>
