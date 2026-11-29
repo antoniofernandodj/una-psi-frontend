@@ -28,7 +28,7 @@ import { TaxonomyItem } from "./taxonomy-form-modal.component";
             <span class="text-label-md text-on-surface-variant">{{ vm.usage.get(a.id) ?? 0 }} psicólogo(s)</span>
             <div>
               <app-button variant="ghost" size="sm" icon="edit" (click)="edit(a)">Editar</app-button>
-              <app-button variant="ghost" size="sm" icon="delete" (click)="remove(a, vm.usage.get(a.id) ?? 0)">Excluir</app-button>
+              <app-button variant="ghost" size="sm" icon="delete" (click)="askRemove(a, vm.usage.get(a.id) ?? 0)">Excluir</app-button>
             </div>
           </div>
         </app-card>
@@ -36,10 +36,21 @@ import { TaxonomyItem } from "./taxonomy-form-modal.component";
     </div>
 
     <app-taxonomy-form-modal kind="approach" [open]="modalOpen" [item]="editing" (closed)="modalOpen = false" (saved)="save($event)"></app-taxonomy-form-modal>
+
+    <app-modal [open]="!!deleting" title="Excluir abordagem?" icon="warning" (closed)="deleting = null">
+      <p class="text-body-md text-on-surface-variant">
+        Tem certeza de que deseja excluir a abordagem <strong class="text-on-surface">{{ deleting?.name }}</strong>? Esta ação não pode ser desfeita.
+      </p>
+      <div class="flex justify-end gap-3 mt-5">
+        <app-button variant="tonal" (click)="deleting = null">Cancelar</app-button>
+        <app-button variant="danger" icon="delete" (click)="confirmRemove()">Sim, excluir</app-button>
+      </div>
+    </app-modal>
   `,
 })
 export class ApproachesPanelComponent {
   modalOpen = false;
+  deleting: Approach | null = null;
   editing: TaxonomyItem | null = null;
 
   vm$ = combineLatest([this.catalog.approaches$, this.catalog.usage$]).pipe(
@@ -59,8 +70,14 @@ export class ApproachesPanelComponent {
     this.toast.success("Abordagem salva.");
   }
 
-  async remove(a: Approach, linked: number) {
+  askRemove(item: Approach, linked: number) {
     if (linked) return this.toast.error(`Há ${linked} psicólogo(s) vinculados. Desative em vez de excluir.`);
-    if (await this.catalog.removeApproach(a.id)) this.toast.success("Abordagem excluída.");
+    this.deleting = item;
+  }
+
+  async confirmRemove() {
+    const item = this.deleting;
+    this.deleting = null;
+    if (item && (await this.catalog.removeApproach(item.id))) this.toast.success("Abordagem excluída.");
   }
 }

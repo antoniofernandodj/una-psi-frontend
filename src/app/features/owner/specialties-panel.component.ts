@@ -44,7 +44,7 @@ const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
                 <td class="px-5 py-3"><app-badge [tone]="s.active ? 'tertiary' : 'neutral'">{{ s.active ? "Ativa" : "Inativa" }}</app-badge></td>
                 <td class="px-5 py-3 text-right whitespace-nowrap">
                   <app-button variant="ghost" size="sm" icon="edit" (click)="edit(s)">Editar</app-button>
-                  <app-button variant="ghost" size="sm" icon="delete" (click)="remove(s, vm.usage.get(s.id) ?? 0)">Excluir</app-button>
+                  <app-button variant="ghost" size="sm" icon="delete" (click)="askRemove(s, vm.usage.get(s.id) ?? 0)">Excluir</app-button>
                 </td>
               </tr>
             </tbody>
@@ -55,6 +55,16 @@ const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
     </div>
 
     <app-taxonomy-form-modal kind="specialty" [open]="modalOpen" [item]="editing" (closed)="modalOpen = false" (saved)="save($event)"></app-taxonomy-form-modal>
+
+    <app-modal [open]="!!deleting" title="Excluir especialidade?" icon="warning" (closed)="deleting = null">
+      <p class="text-body-md text-on-surface-variant">
+        Tem certeza de que deseja excluir a especialidade <strong class="text-on-surface">{{ deleting?.name }}</strong>? Esta ação não pode ser desfeita.
+      </p>
+      <div class="flex justify-end gap-3 mt-5">
+        <app-button variant="tonal" (click)="deleting = null">Cancelar</app-button>
+        <app-button variant="danger" icon="delete" (click)="confirmRemove()">Sim, excluir</app-button>
+      </div>
+    </app-modal>
   `,
 })
 export class SpecialtiesPanelComponent {
@@ -62,6 +72,7 @@ export class SpecialtiesPanelComponent {
   query$ = new BehaviorSubject("");
   category$ = new BehaviorSubject("");
   modalOpen = false;
+  deleting: Specialty | null = null;
   editing: TaxonomyItem | null = null;
 
   vm$ = combineLatest([this.catalog.specialties$, this.catalog.usage$, this.query$, this.category$]).pipe(
@@ -85,8 +96,14 @@ export class SpecialtiesPanelComponent {
     this.toast.success("Especialidade salva.");
   }
 
-  async remove(s: Specialty, linked: number) {
+  askRemove(item: Specialty, linked: number) {
     if (linked) return this.toast.error(`Há ${linked} psicólogo(s) vinculados. Desative em vez de excluir.`);
-    if (await this.catalog.removeSpecialty(s.id)) this.toast.success("Especialidade excluída.");
+    this.deleting = item;
+  }
+
+  async confirmRemove() {
+    const item = this.deleting;
+    this.deleting = null;
+    if (item && (await this.catalog.removeSpecialty(item.id))) this.toast.success("Especialidade excluída.");
   }
 }
