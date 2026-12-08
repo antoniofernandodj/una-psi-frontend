@@ -12,7 +12,7 @@ export class CatalogService {
   private specialtiesSubj = new BehaviorSubject<Specialty[]>([]);
 
   readonly approaches$ = this.approachesSubj.pipe(map((l) => this.byName(l)));
-  readonly specialties$ = this.specialtiesSubj.pipe(map((l) => this.byName(l)));
+  readonly specialties$ = this.specialtiesSubj.pipe(map((l) => this.byBlock(l)));
   readonly activeApproaches$ = this.approaches$.pipe(map((l) => l.filter((a) => a.active)));
   readonly activeSpecialties$ = this.specialties$.pipe(map((l) => l.filter((s) => s.active)));
 
@@ -69,6 +69,12 @@ export class CatalogService {
     const ok = await this.api.run(this.api.delete(`/specialties/${id}`));
     if (ok) await this.load();
     return ok;
+  }
+
+  /** Ordem dos blocos; as sem bloco (criadas depois pelo owner) vão para o fim, por nome. */
+  private byBlock(list: Specialty[]): Specialty[] {
+    const key = (s: Specialty) => (s.block ?? 999) * 100 + (s.position ?? 99);
+    return this.byName(list).sort((a, b) => key(a) - key(b));
   }
 
   private byName<T extends { name: string }>(list: T[]): T[] {

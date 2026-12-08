@@ -53,8 +53,14 @@ export class TagPickerComponent extends FormControlBase<string[]> {
     const q = this.norm(this.query);
     return this.options.filter((o) => !this.value?.includes(o.value) && this.norm(o.label).includes(q));
   }
-  get shown() { return this.available.slice(0, this.visible); }
-  get hidden() { return Math.max(0, this.available.length - this.visible); }
+  /** Sem busca, o corte é sobre o catálogo inteiro: escolher um item não puxa o do bloco seguinte. */
+  get shown() {
+    if (this.query) return this.available.slice(0, this.visible);
+    return this.options.slice(0, this.visible).filter((o) => !this.value?.includes(o.value));
+  }
+  get hidden() {
+    return Math.max(0, (this.query ? this.available : this.options).length - this.visible);
+  }
 
   add(v: string) { this.update([...(this.value ?? []), v]); this.touch(); }
   remove(v: string) { this.update((this.value ?? []).filter((x) => x !== v)); this.touch(); }

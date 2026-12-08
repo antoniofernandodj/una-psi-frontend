@@ -3,6 +3,7 @@ import { FormBuilder, Validators } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { ROLE_HOME } from "../../core/models";
 import { AuthService } from "../../core/services/auth.service";
+import { CredentialsService } from "../../core/services/credentials.service";
 import { ToastService } from "../../core/services/toast.service";
 import { onlyDigits } from "../../core/utils/masks";
 import { buildProfileGroup, profileFromGroup } from "../../core/utils/profile-form";
@@ -33,6 +34,7 @@ export class RegisterComponent {
   constructor(
     private fb: FormBuilder,
     private auth: AuthService,
+    private credentials: CredentialsService,
     private router: Router,
     private route: ActivatedRoute,
     private toast: ToastService,
@@ -66,6 +68,7 @@ export class RegisterComponent {
     );
     this.loading = false;
     if (error) return this.toast.error(error);
+    await this.credentials.save(email!, password!);
 
     this.toast.success("Cadastro realizado com sucesso!");
     this.router.navigate([ROLE_HOME[this.role]]);

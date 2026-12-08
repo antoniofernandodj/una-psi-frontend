@@ -69,6 +69,8 @@ export interface Specialty extends Entity {
   category: string;
   keywords: string[];
   active: boolean;
+  block?: number | null;
+  position?: number | null;
 }
 
 export type RequestStatus = "new" | "contacted" | "scheduled" | "archived";

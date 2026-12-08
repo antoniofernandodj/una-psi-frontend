@@ -15,6 +15,7 @@ import { FormControlBase } from "./form-control-base";
           [id]="id"
           [type]="type === 'password' && showPassword ? 'text' : type"
           [placeholder]="placeholder"
+          [attr.name]="name"
           [attr.maxlength]="maxlength"
           [attr.autocomplete]="autocomplete"
           [disabled]="disabled"
@@ -48,6 +49,7 @@ export class InputComponent extends FormControlBase<string> {
   @Input() mask?: MaskName;
   @Input() maxlength?: number;
   @Input() autocomplete?: string;
+  @Input() name?: string;
   showPassword = false;
 
   constructor(@Self() @Optional() ngControl: NgControl | null) { super(ngControl); }

@@ -3,6 +3,7 @@ import { FormBuilder, Validators } from "@angular/forms";
 import { Router } from "@angular/router";
 import { ROLE_HOME } from "../../core/models";
 import { AuthService } from "../../core/services/auth.service";
+import { CredentialsService } from "../../core/services/credentials.service";
 import { ToastService } from "../../core/services/toast.service";
 
 @Component({
@@ -11,8 +12,8 @@ import { ToastService } from "../../core/services/toast.service";
     <app-auth-hero subtitle="Entre para acompanhar suas conexões com acolhimento e segurança.">
       <app-card>
         <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-5">
-          <app-input formControlName="email" type="email" label="E-mail" icon="mail" placeholder="voce@email.com" autocomplete="email"></app-input>
-          <app-input formControlName="password" type="password" label="Senha" icon="lock" placeholder="Sua senha" autocomplete="current-password"></app-input>
+          <app-input formControlName="email" type="email" name="email" label="E-mail" icon="mail" placeholder="voce@email.com" autocomplete="username"></app-input>
+          <app-input formControlName="password" type="password" name="password" label="Senha" icon="lock" placeholder="Sua senha" autocomplete="current-password"></app-input>
           <app-checkbox formControlName="remember">Manter conectado</app-checkbox>
           <app-button type="submit" icon="login" [block]="true" size="lg" [disabled]="loading">{{ loading ? "Entrando..." : "Entrar" }}</app-button>
         </form>
@@ -25,13 +26,14 @@ import { ToastService } from "../../core/services/toast.service";
 })
 export class LoginComponent {
   form = this.fb.group({
-    email: ["", [Validators.required, Validators.email]],
+    email: [this.credentials.lastEmail, [Validators.required, Validators.email]],
     password: ["", [Validators.required]],
     remember: [true],
   });
 
   constructor(
     private fb: FormBuilder,
+    private credentials: CredentialsService,
     private auth: AuthService,
     private router: Router,
     private toast: ToastService,
@@ -46,6 +48,7 @@ export class LoginComponent {
     const error = await this.auth.login(email!, password!, !!remember);
     this.loading = false;
     if (error) return this.toast.error(error);
+    await this.credentials.save(email!, password!);
     this.router.navigate([ROLE_HOME[this.auth.currentUser!.role]]);
   }
 }

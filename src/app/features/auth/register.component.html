@@ -15,7 +15,7 @@
         ></app-section-title>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <app-input formControlName="name" label="Nome completo" icon="person" placeholder="Mariana Vasconcelos" autocomplete="name"></app-input>
-          <app-input formControlName="email" type="email" label="E-mail" icon="mail" placeholder="contato@email.com.br" autocomplete="email"></app-input>
+          <app-input formControlName="email" type="email" name="email" label="E-mail" icon="mail" placeholder="contato@email.com.br" autocomplete="username"></app-input>
           <app-input
             formControlName="phone"
             type="tel"
@@ -26,7 +26,7 @@
             [maxlength]="15"
             hint="Canal para contato direto."
           ></app-input>
-          <app-input formControlName="password" type="password" label="Criar senha forte" icon="lock" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
+          <app-input formControlName="password" type="password" name="password" label="Criar senha forte" icon="lock" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
             <app-password-meter [value]="form.controls.password.value ?? ''"></app-password-meter>
           </app-input>
           <app-input formControlName="confirmPassword" type="password" label="Confirmar senha" icon="lock" placeholder="Repita a senha" autocomplete="new-password"></app-input>
