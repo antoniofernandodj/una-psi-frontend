@@ -70,6 +70,27 @@ export class AuthService {
     }
   }
 
+  /** Retorna a mensagem de erro, ou null em caso de sucesso. */
+  async forgotPassword(email: string): Promise<string | null> {
+    try {
+      await firstValueFrom(this.api.post("/auth/forgot-password", { email: email.trim() }));
+      return null;
+    } catch (e) {
+      return apiError(e);
+    }
+  }
+
+  /** A API encerra todas as sessões da conta, então a sessão local também é descartada. */
+  async resetPassword(token: string, password: string): Promise<string | null> {
+    try {
+      await firstValueFrom(this.api.post("/auth/reset-password", { token, password }));
+      this.clear();
+      return null;
+    } catch (e) {
+      return apiError(e);
+    }
+  }
+
   async logout(): Promise<void> {
     if (this.api.token) await firstValueFrom(this.api.post("/auth/logout")).catch(() => {});
     this.clear();

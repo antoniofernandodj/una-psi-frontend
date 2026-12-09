@@ -14,7 +14,10 @@ import { ToastService } from "../../core/services/toast.service";
         <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-5">
           <app-input formControlName="email" type="email" name="email" label="E-mail" icon="mail" placeholder="voce@email.com" autocomplete="username"></app-input>
           <app-input formControlName="password" type="password" name="password" label="Senha" icon="lock" placeholder="Sua senha" autocomplete="current-password"></app-input>
-          <app-checkbox formControlName="remember">Manter conectado</app-checkbox>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <app-checkbox formControlName="remember">Manter conectado</app-checkbox>
+            <a routerLink="/esqueci-senha" class="text-body-sm text-primary font-semibold hover:underline">Esqueci a senha</a>
+          </div>
           <app-button type="submit" icon="login" [block]="true" size="lg" [disabled]="loading">{{ loading ? "Entrando..." : "Entrar" }}</app-button>
         </form>
       </app-card>

@@ -1,6 +1,6 @@
 import { NgModule } from "@angular/core";
 import { RouterModule, Routes } from "@angular/router";
-import { guestGuard, homeRedirectGuard, roleGuard } from "./core/guards/role.guard";
+import { homeRedirectGuard, roleGuard } from "./core/guards/role.guard";
 import { LogoutComponent } from "./features/logout.component";
 import { MainLayoutComponent } from "./shared/components/main-layout.component";
 
@@ -8,7 +8,6 @@ const routes: Routes = [
   { path: "", pathMatch: "full", canActivate: [homeRedirectGuard], children: [] },
   {
     path: "",
-    canActivate: [guestGuard],
     loadChildren: () => import("./features/auth/auth.module").then((m) => m.AuthModule),
   },
   { path: "logout", component: LogoutComponent },
