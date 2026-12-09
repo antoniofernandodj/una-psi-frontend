@@ -36,3 +36,10 @@ Na sessão de cadastro, quando o cadastro for feito com o seletor de modo de usu
 # Home Psicólogo 
 - na home de psicólogo ele deve ver as solicitações de contato por parte dos pacientes enviadas via formulário
 - campos para cadastrar todos os dados acima mencionados
+
+# Verificação de deploy (Vercel)
+- `src/index.html` tem a meta tag `<meta name="app-deploy-check" content="N" />`, usada para confirmar que cada push chegou ao ar na Vercel.
+- O agente (Claude) controla essa tag de forma autônoma, sem precisar de pedido: a cada commit que será enviado com push ao `main`, incrementar `N` em 1.
+- Depois do push, o agente confere se o deploy atualizou, repetindo o `curl` até o valor novo aparecer (ou até esgotar o tempo e reportar a falha):
+  `curl -s https://una-psi.vercel.app/ | grep app-deploy-check`
+- Se o valor publicado não bater com o `N` commitado, informar o usuário em vez de assumir que o deploy funcionou. Se o `curl` não responder 200, informar também.
